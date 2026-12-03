@@ -78,7 +78,7 @@ public final class RewardExecutor implements RewardDelivery {
             if (!orderConfig.server().equals(item.getAttrAsString("server"))) {
                 throw new DeliveryException("Режим заказа не совпадает с режимом источника.");
             }
-            if (item.nickname == null || !item.nickname.matches("[A-Za-z0-9_]{3,16}")) {
+            if (item.nickname == null || !item.nickname.matches("(?:[A-Za-z0-9_]{3,16}|\\*[A-Za-z0-9_]{1,15})")) {
                 throw new DeliveryException("Недопустимый ник в заказе.");
             }
             if (item.orderId == null || !item.orderId.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
