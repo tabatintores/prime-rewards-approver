@@ -59,7 +59,8 @@ public final class RewardExecutor implements RewardDelivery {
         String tierKey = item.tier == null ? "" : item.tier.toLowerCase(Locale.ROOT);
         List<String> actions = actionsBySource.getOrDefault(sourceName, Map.of()).get(tierKey);
         List<String> commands = prepareCommands(item, actions, order ? orders : null);
-        PreparedReward prepared = new PreparedReward(commands, item.nickname, order && orders.requiresOnline(),
+        boolean requiresOnline = order && (orders.requiresOnline() || item.nickname.startsWith("*"));
+        PreparedReward prepared = new PreparedReward(commands, item.nickname, requiresOnline,
                 order ? item.getAttrAsString("server") : null);
         if (prepared.requiresOnline()) {
             onMain(allowed -> {
@@ -78,7 +79,7 @@ public final class RewardExecutor implements RewardDelivery {
             if (!orderConfig.server().equals(item.getAttrAsString("server"))) {
                 throw new DeliveryException("Режим заказа не совпадает с режимом источника.");
             }
-            if (item.nickname == null || !item.nickname.matches("(?:[A-Za-z0-9_]{3,16}|\\*[A-Za-z0-9_]{1,15})")) {
+            if (item.nickname == null || !item.nickname.matches("(?:[A-Za-z0-9_]{3,16}|\\*[A-Za-z0-9_,]{2,15})")) {
                 throw new DeliveryException("Недопустимый ник в заказе.");
             }
             if (item.orderId == null || !item.orderId.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
