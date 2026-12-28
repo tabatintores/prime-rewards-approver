@@ -1,5 +1,8 @@
 package su.primecorp.primerewards.core;
 
+import su.primecorp.bedrockadapter.api.CommandTarget;
+import su.primecorp.bedrockadapter.api.PlayerNames;
+import su.primecorp.bedrockadapter.api.PrimeBedrockAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -22,7 +25,12 @@ public final class RewardExecutor implements RewardDelivery {
     private final int requestsPerTick;
     private final long timeoutMs;
 
-    public record PreparedReward(List<String> commands, String nickname, boolean requiresOnline, String server) {}
+    public record PreparedReward(List<String> commands, String nickname, boolean requiresOnline, String server,
+                                 UUID recipient) {
+        public PreparedReward(List<String> commands, String nickname, boolean requiresOnline, String server) {
+            this(commands, nickname, requiresOnline, server, null);
+        }
+    }
 
     public static final class DeliveryException extends Exception {
         public DeliveryException(String message) { super(message); }
@@ -62,14 +70,12 @@ public final class RewardExecutor implements RewardDelivery {
         boolean requiresOnline = order && (orders.requiresOnline() || item.nickname.startsWith("*"));
         PreparedReward prepared = new PreparedReward(commands, item.nickname, requiresOnline,
                 order ? item.getAttrAsString("server") : null);
-        if (prepared.requiresOnline()) {
-            onMain(allowed -> {
-                checkAllowed(allowed);
-                checkOnline(prepared);
-                return null;
-            });
-        }
-        return prepared;
+        if (!prepared.requiresOnline()) return prepared;
+        UUID recipient = onMain(allowed -> {
+            checkAllowed(allowed);
+            return checkOnline(prepared);
+        });
+        return new PreparedReward(commands, prepared.nickname(), true, prepared.server(), recipient);
     }
 
     /** Чистая подготовка команд по снимку; null orderConfig используется для голосов и Telegram. */
@@ -79,7 +85,7 @@ public final class RewardExecutor implements RewardDelivery {
             if (!orderConfig.server().equals(item.getAttrAsString("server"))) {
                 throw new DeliveryException("Режим заказа не совпадает с режимом источника.");
             }
-            if (item.nickname == null || !item.nickname.matches("(?:[A-Za-z0-9_]{3,16}|\\*[A-Za-z0-9_,]{2,15})")) {
+            if (!validPlayerName(item.nickname)) {
                 throw new DeliveryException("Недопустимый ник в заказе.");
             }
             if (item.orderId == null || !item.orderId.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
@@ -144,13 +150,22 @@ public final class RewardExecutor implements RewardDelivery {
         });
     }
 
-    private static void checkOnline(PreparedReward reward) throws DeliveryException {
+    private static UUID checkOnline(PreparedReward reward) throws DeliveryException {
         if (reward.requiresOnline()) {
             var player = Bukkit.getPlayerExact(reward.nickname());
             if (player == null || !player.isOnline()) {
                 throw new DeliveryException("Игрок отсутствует на этом сервере; выдача отложена.");
             }
+            UUID id = player.getUniqueId();
+            if ((reward.recipient() != null && !reward.recipient().equals(id))
+                    || (Bukkit.getPluginManager().isPluginEnabled("PrimeBedrockAdapter")
+                    && PrimeBedrockAPI.service().commandArgument(reward.nickname(), id,
+                            CommandTarget.ONLINE_NAME).isEmpty())) {
+                throw new DeliveryException("Не удалось подтвердить получателя заказа.");
+            }
+            return id;
         }
+        return null;
     }
 
     private void ensureActive() throws DeliveryException {
@@ -228,5 +243,14 @@ public final class RewardExecutor implements RewardDelivery {
         pump.cancel();
         MainRequest<?> request;
         while ((request = mainQueue.poll()) != null) request.result.cancel(false);
+    }
+
+    private static boolean validPlayerName(String name) {
+        try {
+            return PlayerNames.valid(name);
+        } catch (NoClassDefFoundError absent) {
+            // Standalone server without the optional adapter.
+            return name != null && name.matches("(?:[A-Za-z0-9_]{3,16}|[*][A-Za-z0-9_,]{2,15})");
+        }
     }
 }

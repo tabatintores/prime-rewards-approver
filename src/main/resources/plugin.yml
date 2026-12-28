@@ -1,5 +1,6 @@
 name: PrimeRewardsApprover
 main: su.primecorp.primerewards.PrimeRewardsApproverPlugin
+softdepend: [PrimeBedrockAdapter]
 version: 1.0.0
 api-version: '1.21'
 authors: [PRIMECORP]

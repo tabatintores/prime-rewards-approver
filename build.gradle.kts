@@ -18,6 +18,9 @@ repositories {
 }
 
 dependencies {
+    val bedrockApi = files(rootProject.file("../PrimeBedrockAdapter/build/libs/PrimeBedrockAdapter-1.0.0-api.jar"))
+    compileOnly(bedrockApi)
+    testImplementation(bedrockApi)
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT") // лучше совпадать с сервером
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT") // Только для ручных проверок контрактов.
     implementation("com.zaxxer:HikariCP:5.1.0")
