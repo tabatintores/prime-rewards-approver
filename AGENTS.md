@@ -137,11 +137,12 @@ For repeating tasks:
 
 ### 3.4 Build execution
 
-Do not run Gradle build, Gradle test, Maven build, or other heavy project builds unless the user explicitly asks for it.
+Compilation, tests and project builds are allowed as part of the current task without a separate request. The owner authorized this on 2026-12-30.
 
-The developer normally builds locally in IntelliJ IDEA.
-
-If a task needs verification, explain what should be checked locally instead of running a build.
+- Use the project's Gradle wrapper. Scale checks to the change: run relevant tests for code changes and build the JAR when it has to be delivered. Documentation-only changes need no build.
+- Do not require `clean` for ordinary verification.
+- Report the commands actually executed and their results. Do not claim unexecuted checks passed.
+- A build does not authorize restarting or reloading game servers, changing server data, or work outside the task.
 
 ---
 
@@ -756,7 +757,7 @@ Log meaningful messages without leaking secrets.
 
 ## 22. Testing and verification
 
-Unless explicitly asked, do not run the build.
+Run relevant tests and the build as described in section 3.4.
 
 When finishing a task, provide:
 
@@ -778,7 +779,7 @@ or on Windows:
 .\gradlew.bat clean build
 ```
 
-Only suggest commands; do not run them unless explicitly requested.
+Run relevant commands yourself. List only the checks the developer still has to do.
 
 ---
 
